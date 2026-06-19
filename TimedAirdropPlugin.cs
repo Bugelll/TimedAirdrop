@@ -10,10 +10,14 @@ namespace Emqo.TimedAirdrop
 {
     public class TimedAirdropPlugin : RocketPlugin<TimedAirdropConfiguration>
     {
+        public static TimedAirdropPlugin Instance { get; private set; }
+
         private string CooldownsFilePath => Path.Combine(Directory, "cooldowns.json");
 
         protected override void Load()
         {
+            Instance = this;
+            Configuration.Instance.ApplyMissingDefaults();
             LoadCooldowns();
             Logger.Log($"{Name} {Assembly.GetName().Version.ToString(3)} has been loaded!");
         }
@@ -22,7 +26,13 @@ namespace Emqo.TimedAirdrop
         {
             SaveCooldowns();
             CommandAirdrop.Cooldowns.Clear();
+            Instance = null;
             Logger.Log($"{Name} has been unloaded!");
+        }
+
+        public void PersistCooldowns()
+        {
+            SaveCooldowns();
         }
 
         private void LoadCooldowns()

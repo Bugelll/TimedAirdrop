@@ -1,0 +1,43 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build TimedAirdrop
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Run source contract tests
+        run: python tests/source_contract_tests.py
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore NuGet packages
+        run: msbuild TimedAirdrop.csproj /t:Restore /p:Configuration=Release
+
+      - name: Build Release
+        run: msbuild TimedAirdrop.csproj /t:Build /p:Configuration=Release /p:RestorePackages=false
+
+      - name: Upload plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TimedAirdrop-net48
+          path: bin/Release/net48/TimedAirdrop.dll
+          if-no-files-found: error
